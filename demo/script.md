@@ -1,47 +1,36 @@
-# Lifeboat demo narration
+# Lifeboat demo script
 
-Voice: macOS Samantha. Each section is one slide and one audio clip. Plain words, no jargon an outsider cannot follow.
+Track: Set It and Forget It. Narration, one breath group per line. Paragraph breaks mark the longer pauses. Scenes in order: problem with its cited incident, solution, key features, live on-chain proof (origin transaction, Lasna reactive transaction, callback transaction, measured latency), close.
 
-## 1. Title
+A price board says one dollar. The real price is five cents.
+That happened this March, to a stablecoin called USR.
+An attacker minted fifty million of it out of thin air.
+Morpho's price feeds still said one dollar.
+So borrowers took the worthless tokens, and borrowed real money against them.
+Within two hours, every dollar in four lending markets was gone.
+Lenders could not withdraw. Two vaults with under one percent exposure could pay out nothing.
 
-This is Lifeboat. It pulls a lender's money out of a lending market the moment the market starts lying about a price, before borrowers drain it.
+A lender has one defence. Leave before the pool is empty.
+But nobody is watching the real price in the middle of the night.
 
-## 2. The problem
+Lifeboat is that watcher. You set it once, and you forget it.
+You open a vault, and choose how much price gap you accept, from one percent to fifty.
+Reactive Network follows the Uniswap pool where the collateral really trades.
+If the oracle overvalues it by more than your limit, the vault pulls out everything the market holds, straight to you.
+No alert. No keeper. No click.
 
-The problem. On Morpho, anyone can open a lending market with its own price feed. When that feed keeps calling a crashed coin a dollar, borrowers pledge the worthless coin and borrow every dollar the lenders put in. In March 2026, a stablecoin called USR traded at five cents while four markets still priced it at one dollar. All four were fully borrowed within two hours.
+A few details.
+If the oracle undervalues the collateral, nothing happens, so you never leave for nothing.
+If the market is short on cash, Lifeboat takes what is there, and collects the rest as cash returns.
+And only the paired reactive contract can trigger it.
 
-## 3. The lender is stuck
+Here is the live run.
+Alice lends twenty thousand through Lifeboat. Bob lends eighty thousand directly.
+Then the collateral is sold into Uniswap. The oracle still says one dollar. Uniswap says sixteen cents.
+That swap is the origin transaction.
+Five blocks and one second later, Alice's vault has pulled all twenty thousand back to her.
+Then a drainer borrows the last eighty thousand.
+Bob tries to withdraw one dollar. It fails. The market is empty.
 
-A lender's only defense is to leave first. But nobody compares the real market price with the lending market's feed, every second, on the lender's behalf. Lifeboat gives that job to Reactive Network.
-
-## 4. Architecture
-
-How it works. The lender opens a Lifeboat vault on Base and deposits through it. A reactive contract on Reactive Network, a program that watches events on other chains, follows every swap in the Uniswap pool where the collateral really trades, and every borrow in the Morpho market. From each swap it works out the real price. When the price moves past the lender's tolerance, it sends a callback to every vault. The vault compares the market's own price feed with the real price, and if the feed is too high, withdraws all the free cash to the lender.
-
-## 5. Live run: setup
-
-The live run, on Base Sepolia and Reactive Lasna. Alice lends twenty thousand dollars through Lifeboat. Bob lends eighty thousand straight to the same market. Then the collateral, tUSR, breaks.
-
-## 6. Live run: origin event
-
-One. The origin event, on Base. Someone sells one hundred fifty thousand tUSR into the Uniswap pool. The price feed still says one dollar. The real price is about sixteen cents.
-
-## 7. Live run: reactive transaction
-
-Two. The reactive transaction on Lasna. The reactive contract saw that swap, worked out the price, and requested a callback to Alice's vault. Reactscan shows it requested, relayed, sent, included and confirmed, with the Base transaction it caused.
-
-## 8. Live run: callback
-
-Three. The callback on Base. Alice's vault compared the feed with the real price, found the feed more than five times too high, and withdrew all twenty thousand dollars to Alice.
-
-## 9. Result
-
-Five blocks, one second after the break. Then a drainer borrows the last eighty thousand dollars against worthless collateral. Bob tries to withdraw one dollar and the transaction reverts: the market has no cash left. Alice is out, in full. Bob is stuck.
-
-## 10. Tests
-
-The repository has four fork tests against the real Morpho Blue and Uniswap contracts: the escape before a drain, an honest price move that leaves the lender in place, a partly stranded lender paid as cash returns, and a gate that only the paired reactive contract can pass. All four pass.
-
-## 11. Close
-
-Lifeboat. Set it once, and forget it. The code, the addresses and every transaction hash are in the repository.
+Lifeboat. Set it once.
+Keep your money.
