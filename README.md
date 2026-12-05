@@ -1,6 +1,6 @@
 # Lifeboat
 
-**Live demo: [lifeboat-reactive-live.vercel.app](https://lifeboat-reactive-live.vercel.app)** reads Base Sepolia and Reactive Lasna state directly from public RPCs.
+**Live demo: [lifeboat-reactive-live.vercel.app](https://lifeboat-reactive.vercel.app)** reads Base Sepolia and Reactive Lasna state directly from public RPCs.
 
 **Lifeboat pulls a lender's money out of a Morpho Blue market the moment the market's oracle starts overvaluing its collateral against the real Uniswap v3 price, before borrowers can drain it.**
 
