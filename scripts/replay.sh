@@ -23,7 +23,7 @@ for a in $ALICE $BOB $DRAINER; do
 done
 
 h=$(tx $USD "mint(address,uint256)" $ALICE 20000000000000000000000 --private-key "$ALICE_PK")
-vh=$(cast send $FACTORY "createVault((address,address,address,address,uint256),uint256)" "$MP" 1000 --value 0.002ether --rpc-url $BASE --private-key "$ALICE_PK" --json)
+vh=$(cast send $FACTORY "createVault((address,address,address,address,uint256),uint256)" "$MP" 1000 --value 0.001ether --rpc-url $BASE --private-key "$ALICE_PK" --json)
 VAULT=$(echo "$vh" | jq -r '.logs[] | select(.topics[0]=="'"$(cast keccak 'VaultCreated(address,address,bytes32,uint256)')"'") | .topics[1]' | sed 's/0x000000000000000000000000/0x/')
 echo "- Alice vault $VAULT (create tx $(echo "$vh" | jq -r .transactionHash))" >> $log
 tx $USD "approve(address,uint256)" $VAULT "$(cast max-uint)" --private-key "$ALICE_PK" >/dev/null

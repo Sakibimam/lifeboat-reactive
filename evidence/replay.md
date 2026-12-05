@@ -1,0 +1,11 @@
+# Lifeboat live replay 2026-12-05T16:05:05Z
+- Alice vault 0x3e7ec6465d0e4b08ba4c86bd0b93403e920cf352 (create tx 0x37232d9c938ea5650be94fb16eccf2a8ab0e6a489a0f95223a0c2f148397accf)
+- Alice deposits 20,000 tUSD: 0xc831a923772f7509c7642e271051e323a0ecaf6705ea09bb1c50310f826e2315
+- Bob supplies 80,000 tUSD directly: 0x91e7b19804e1f59aa58738eac6a3d6c6ee78f11d53bf1ef14866886d5205519b
+- Baseline swap (sets reference price): 0xfa2ee54ccaeaf86c6d9cc9409407d68626a686a86f3bfd8ebe52acb800b1fb0d
+- tUSR breaks on Uniswap (block 67824330): 0xb9952de3749f73681cda1053a5aa58bb97a1092f9cf0da027e4dff3b95e574c3
+- Lasna reactive tx: 0x960b14819a912f55cdafc19e0126819cf91d30d4ef6721fd7bf8bbc5b05fbd94
+- Alice evacuated (block 67824335, 5 blocks / 1s after the break): 0xe691ceff2bed5b21310ffe51eb7e2c76ad20417d16c25a13a335bdd60a0ab69e
+- Alice wallet tUSD: 40000000000000000000000 [4e22]
+- Drainer borrows the remaining 80000000000000000000000 wei of tUSD against worthless tUSR: 0x3baa4b142e9bb408dc126ac5522eade2a8ab994d73dbe7e590d7cd5d683372fb
+- Bob tries to withdraw 1 tUSD: reverts, the market has no cash
