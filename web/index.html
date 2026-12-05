@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lifeboat | the lender's exit, read live from Base Sepolia and Reactive Lasna</title>
+<meta name="description" content="Lifeboat pulls a lender out of a Morpho Blue market the moment the oracle overvalues the collateral against the real Uniswap v3 price. Every number on this page is read from chain.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%23e5382b' stroke-width='6'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap" rel="stylesheet">
+<style>
+:root{--n0:#050d18;--n1:#08172a;--n2:#0d2139;--n3:#13304f;--line:#1f3d5e;--brass:#c9a24e;--brass-hi:#ecca7a;--red:#e5382b;--red-d:#7d1d17;--cream:#ece4cf;--mist:#8aa1b8;--ok:#7fb89a;
+--disp:'Big Shoulders Display','Arial Narrow',Impact,sans-serif;--mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;--serif:'Newsreader',Georgia,serif}
+*{box-sizing:border-box;margin:0}
+html{background:var(--n0);color:var(--cream);scroll-behavior:smooth}
+body{font:400 15px/1.5 var(--mono);background:
+ radial-gradient(1200px 700px at 78% -10%,#12335a55,transparent 70%),
+ repeating-linear-gradient(0deg,#ffffff07 0 1px,transparent 1px 44px),
+ repeating-linear-gradient(90deg,#ffffff05 0 1px,transparent 1px 44px),var(--n0);min-height:100vh}
+a{color:var(--brass-hi);text-decoration:none;border-bottom:1px solid #c9a24e55}a:hover{border-color:var(--brass-hi)}
+.wrap{max-width:1360px;margin:0 auto;padding:0 28px}
+.bar{border-bottom:1px solid var(--line);background:#050d18d9;backdrop-filter:blur(6px);position:sticky;top:0;z-index:20}
+.bar .wrap{display:flex;align-items:center;gap:22px;height:54px}
+.brand{display:flex;align-items:center;gap:10px;font:800 24px/1 var(--disp);letter-spacing:.14em;color:var(--brass-hi)}
+.brand svg{width:28px;height:28px}
+.chips{display:flex;gap:10px;margin-left:auto;flex-wrap:wrap}
+.chip{font-size:11px;letter-spacing:.06em;color:var(--mist);border:1px solid var(--line);padding:4px 9px;display:flex;gap:7px;align-items:center;white-space:nowrap}
+.chip b{color:var(--cream);font-weight:500}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 #7fb89a99;animation:ping 2.4s infinite}
+.dot.bad{background:var(--red);animation:none}
+@keyframes ping{0%{box-shadow:0 0 0 0 #7fb89a88}70%,100%{box-shadow:0 0 0 7px #7fb89a00}}
+.nav{display:flex;gap:18px;font:700 13px var(--disp);letter-spacing:.16em;text-transform:uppercase}.nav a{border:0;color:var(--mist)}.nav a:hover{color:var(--brass-hi)}
+section{padding:54px 0 10px}
+.eyebrow{font:700 13px var(--disp);letter-spacing:.3em;color:var(--brass);text-transform:uppercase;display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.eyebrow:after{content:"";height:1px;flex:1;background:linear-gradient(90deg,var(--line),transparent)}
+h2{font:800 40px/1 var(--disp);letter-spacing:.03em;text-transform:uppercase;margin-bottom:8px}
+.lede{font:italic 400 19px/1.5 var(--serif);color:#c9d2dd;max-width:760px;margin-bottom:26px}
+.plate{position:relative;border:1px solid var(--line);padding:22px 22px 20px;background:
+ radial-gradient(circle at 9px 9px,var(--brass) 0 1.6px,transparent 2.4px),
+ radial-gradient(circle at calc(100% - 9px) 9px,var(--brass) 0 1.6px,transparent 2.4px),
+ radial-gradient(circle at 9px calc(100% - 9px),var(--brass) 0 1.6px,transparent 2.4px),
+ radial-gradient(circle at calc(100% - 9px) calc(100% - 9px),var(--brass) 0 1.6px,transparent 2.4px),
+ linear-gradient(180deg,#0b1e35,#08172a)}
+.plate>h3{font:700 14px var(--disp);letter-spacing:.26em;color:var(--brass);text-transform:uppercase;margin-bottom:14px;display:flex;justify-content:space-between;align-items:baseline}
+.plate>h3 small{font:400 10px var(--mono);letter-spacing:.08em;color:var(--mist);text-transform:none}
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:30px;align-items:center;padding-top:30px}
+.kicker{font:700 13px var(--disp);letter-spacing:.3em;color:var(--brass);text-transform:uppercase;margin-bottom:12px}
+h1{font:800 clamp(40px,4.9vw,72px)/.92 var(--disp);text-transform:uppercase;letter-spacing:.01em}
+h1 span{display:block;white-space:nowrap}h1 .claim b{color:var(--brass-hi);font-weight:800}h1 .real b{color:var(--red)}
+h1 .real{margin-top:6px}
+.prob{font:400 20px/1.45 var(--serif);color:#d3dbe5;margin:22px 0 22px;max-width:560px}
+.prob p+p{margin-top:8px;color:#aebccb}
+.lamps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:560px}
+.lamp{border:1px solid var(--line);padding:10px 12px;background:#06111f;display:flex;gap:10px;align-items:center}
+.lamp i{flex:none;width:14px;height:14px;border-radius:50%;background:#1b2b3d;border:1px solid #2c4560}
+.lamp.red i{background:var(--red);border-color:#ff8a7e;box-shadow:0 0 12px 2px #e5382b88}
+.lamp.brass i{background:var(--brass-hi);border-color:#fff2c4;box-shadow:0 0 12px 2px #c9a24e88}
+.lamp.armed i{animation:armed 2.2s ease-in-out infinite}
+@keyframes armed{50%{opacity:.35}}
+.lamp span{display:block;font:700 12px/1.2 var(--disp);letter-spacing:.18em;text-transform:uppercase}
+.lamp em{display:block;font:400 11px var(--mono);color:var(--mist);font-style:normal;margin-top:2px}
+.dialwrap{position:relative}
+.dialwrap svg{width:100%;height:auto;display:block;overflow:visible}
+/* loop */
+.loop svg{width:100%;height:auto;display:block}
+.note{font:400 12px/1.5 var(--mono);color:var(--mist);margin-top:12px}
+/* instruments */
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.cell{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 0;border-bottom:1px dashed #1f3d5e88}
+.cell:last-child{border-bottom:0}
+.cell label{font:700 12px var(--disp);letter-spacing:.17em;text-transform:uppercase;color:var(--mist)}
+.cell output{font:500 16px var(--mono);color:var(--cream);text-align:right;font-variant-numeric:tabular-nums}
+.cell output small{display:block;font-size:10.5px;color:var(--mist);font-weight:400}
+.cell output.red{color:#ff6a5c}.cell output.brass{color:var(--brass-hi)}
+.flash{animation:flash 1.3s ease-out}
+@keyframes flash{0%{background:#c9a24e55}100%{background:transparent}}
+.tank{height:12px;border:1px solid var(--line);background:#06111f;margin:4px 0 2px;position:relative;overflow:hidden}
+.tank i{position:absolute;inset:0 auto 0 0;background:repeating-linear-gradient(135deg,var(--red) 0 6px,#a02a20 6px 12px);width:0;transition:width 1.4s cubic-bezier(.2,.8,.2,1)}
+.vrow{border:1px solid var(--line);background:#06111f;padding:10px 12px;margin-bottom:10px;font-size:12px}
+.vrow h4{font:700 13px var(--disp);letter-spacing:.2em;color:var(--brass-hi);text-transform:uppercase;display:flex;justify-content:space-between;margin-bottom:4px}
+.vrow h4 span{color:var(--mist);letter-spacing:.06em;font:400 11px var(--mono)}
+.vrow .cell{padding:4px 0}
+.vrow.bob h4{color:#ff8a7e}
+/* replay */
+.tl{width:100%;display:block}
+.replaybtn{font:700 12px var(--disp);letter-spacing:.2em;text-transform:uppercase;background:transparent;color:var(--brass-hi);border:1px solid var(--brass);padding:6px 14px;cursor:pointer}
+.replaybtn:hover{background:#c9a24e22}
+.lat{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border:1px solid var(--line);margin:18px 0}
+.lat div{padding:14px 16px;border-right:1px solid var(--line)}.lat div:last-child{border:0}
+.lat b{display:block;font:800 40px/1 var(--disp);color:var(--brass-hi);letter-spacing:.02em}
+.lat span{font:400 11px var(--mono);color:var(--mist);letter-spacing:.06em}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{font:700 11px var(--disp);letter-spacing:.2em;text-transform:uppercase;color:var(--brass);text-align:left;padding:8px 8px;border-bottom:1px solid var(--line)}
+td{padding:9px 8px;border-bottom:1px solid #1f3d5e66;vertical-align:top}
+tr.key td{background:#c9a24e12}
+tr.key td:first-child{box-shadow:inset 3px 0 var(--brass)}
+tr.drainrow td:first-child{box-shadow:inset 3px 0 var(--red)}
+.tag{font:700 10px var(--disp);letter-spacing:.2em;padding:2px 6px;border:1px solid;text-transform:uppercase;white-space:nowrap}
+.tag.base{color:#8db8ff;border-color:#2c4f86}.tag.lasna{color:var(--brass-hi);border-color:#6f5a28}
+.ok{color:var(--ok)}.bad{color:#ff6a5c}
+/* feed */
+.feed{max-height:560px;overflow:auto}
+.feed td:nth-child(1){white-space:nowrap;color:var(--mist)}
+.feed tr.new td{animation:flash 2.2s ease-out}
+.evn{font:700 13px var(--disp);letter-spacing:.14em;text-transform:uppercase;color:var(--cream)}
+.evn.Evacuated{color:var(--brass-hi)}.evn.Borrow{color:#ff8a7e}.evn.CheckRequested,.evn.PriceSeen{color:#e8d49a}
+.status{font:400 11px var(--mono);color:var(--mist);margin-bottom:12px;display:flex;gap:18px;flex-wrap:wrap}
+.addr td:first-child{font-family:var(--disp);letter-spacing:.14em;text-transform:uppercase;color:var(--mist);font-size:12px;white-space:nowrap}
+footer{margin:60px 0 40px;padding-top:22px;border-top:1px solid var(--line);color:var(--mist);font-size:12px;display:flex;gap:26px;flex-wrap:wrap;justify-content:space-between}
+.err{background:#3a0f0c;border:1px solid var(--red);color:#ffb3aa;padding:10px 14px;margin:14px 0;display:none;font-size:12px}
+.err.on{display:block}
+.pkt{filter:drop-shadow(0 0 5px #ecca7a)}
+@media(max-width:1000px){.hero,.grid3{grid-template-columns:1fr}.lamps{grid-template-columns:1fr}.lat{grid-template-columns:1fr 1fr}.nav{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.it{opacity:0}.tl.play .it{animation:rise .55s ease-out both;animation-delay:var(--d)}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.tl .ph{opacity:0}.tl.play .ph{animation:sweep 3.6s linear both}
+@keyframes sweep{0%{opacity:.9;transform:translateX(0)}95%{opacity:.9}100%{opacity:0;transform:translateX(1160px)}}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:11px;color:var(--mist);margin-top:6px;justify-content:center}.legend i{display:inline-block;width:14px;height:10px;margin-right:6px;vertical-align:-1px}
+</style></head><body>
+<header class="bar"><div class="wrap">
+ <div class="brand"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="11" fill="none" stroke="#ece4cf" stroke-width="6"/><g fill="none" stroke="#e5382b" stroke-width="6"><path d="M16 5a11 11 0 0 1 7.8 3.2" /><path d="M27 16a11 11 0 0 1-3.2 7.8"/><path d="M16 27a11 11 0 0 1-7.8-3.2"/><path d="M5 16a11 11 0 0 1 3.2-7.8"/></g></svg>LIFEBOAT</div>
+ <nav class="nav"><a href="#loop">Loop</a><a href="#instruments">Instruments</a><a href="#replay">Replay</a><a href="#log">Logbook</a></nav>
+ <div class="chips">
+  <div class="chip"><i class="dot" id="dBase"></i>BASE SEPOLIA <b id="hBase">...</b></div>
+  <div class="chip"><i class="dot" id="dLasna"></i>LASNA <b id="hLasna">...</b></div>
+  <div class="chip">READ <b id="tRead">...</b></div>
+ </div></div></header>
+<main class="wrap">
+<div class="err" id="err"></div>
+<section class="hero" style="padding-top:34px">
+ <div>
+  <div class="kicker">Morpho Blue lender exit. Live from chain.</div>
+  <h1><span class="claim">Oracle says <b id="hOr">$1.00</b></span><span class="real">Uniswap says <b id="hRe">$...</b></span></h1>
+  <div class="prob">
+   <p>A Morpho Blue market trusts one oracle. When it keeps quoting $1.00 for collateral that trades at a fraction of that, borrowers take every dollar of cash and lenders cannot withdraw.</p>
+   <p>Lifeboat watches the real Uniswap price from Reactive Network and pulls the lender out first. Set it once.</p>
+  </div>
+  <div class="lamps">
+   <div class="lamp" id="lOr"><i></i><div><span>Oracle vs pool</span><em id="lOrT">reading</em></div></div>
+   <div class="lamp" id="lCash"><i></i><div><span>Market cash</span><em id="lCashT">reading</em></div></div>
+   <div class="lamp" id="lVault"><i></i><div><span>Lifeboat vaults</span><em id="lVaultT">reading</em></div></div>
+  </div>
+ </div>
+ <div class="dialwrap">
+ <svg id="dial" viewBox="0 8 600 584" role="img" aria-label="Dial comparing the oracle price with the Uniswap price">
+  <defs>
+   <radialGradient id="face" cx="50%" cy="48%" r="60%"><stop offset="0" stop-color="#12304f"/><stop offset=".75" stop-color="#0a1c32"/><stop offset="1" stop-color="#07121f"/></radialGradient>
+   <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1d58f"/><stop offset=".45" stop-color="#b58d3c"/><stop offset="1" stop-color="#7a5c22"/></linearGradient>
+   <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#e5382b"/><rect width="3" height="7" fill="#b02a20"/></pattern>
+  </defs>
+  <circle cx="300" cy="300" r="276" fill="url(#brass)"/>
+  <circle cx="300" cy="300" r="262" fill="#0a1626"/>
+  <circle cx="300" cy="300" r="256" fill="url(#face)" stroke="#000" stroke-opacity=".5"/>
+  <g id="dZone"></g><g id="dSector"></g><g id="dTicks"></g><g id="dMarks"></g>
+  <g id="needle"><polygon points="300,98 306,300 294,300" fill="#ece4cf"/><polygon points="300,98 300,300 294,300" fill="#9aa8b6"/><circle cx="300" cy="300" r="5" fill="#0a1626"/></g>
+  <circle cx="300" cy="300" r="20" fill="url(#brass)" stroke="#2b1f08" stroke-width="2"/><circle cx="300" cy="300" r="6" fill="#0a1626"/>
+  <text x="300" y="402" text-anchor="middle" font-family="Big Shoulders Display" font-weight="700" font-size="15" letter-spacing="5" fill="#8aa1b8">THE GAP</text>
+  <text id="dGap" x="300" y="448" text-anchor="middle" font-family="Big Shoulders Display" font-weight="800" font-size="50" fill="#ff5a4b">$...</text>
+  <text id="dBps" x="300" y="474" text-anchor="middle" font-family="IBM Plex Mono" font-size="13" fill="#ece4cf">... bps over the pool</text>
+  <text id="dMult" x="300" y="494" text-anchor="middle" font-family="IBM Plex Mono" font-size="11" fill="#8aa1b8"></text>
+ </svg><div class="legend" id="legend"></div></div>
+</section>
+
+<section id="loop"><div class="eyebrow">01 The loop</div>
+ <h2>Origin event. react(). Callback.</h2>
+ <p class="lede">A swap on Uniswap lands on Base. Reactive Network sees it on Lasna and requests a callback. The vault on Base checks the oracle itself and withdraws.</p>
+ <div class="plate loop"><svg viewBox="0 50 1240 286" id="loopSvg" role="img" aria-label="Loop: Swap on Base, react on Lasna, check callback on Base">
+  <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c9a24e"/></marker>
+  <marker id="ahr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#e5382b"/></marker></defs>
+  <g font-family="Big Shoulders Display">
+   <rect x="20" y="70" width="330" height="190" fill="#06111f" stroke="#1f3d5e"/><rect x="20" y="70" width="330" height="34" fill="#13304f"/>
+   <text x="36" y="93" font-size="18" font-weight="700" letter-spacing="4" fill="#8db8ff">BASE SEPOLIA 84532</text>
+   <text x="36" y="136" font-size="34" font-weight="800" fill="#ece4cf" letter-spacing="1">ORIGIN EVENT</text>
+   <text x="36" y="160" font-family="IBM Plex Mono" font-size="12.5" fill="#c9d2dd">Uniswap v3 pool tUSD/tUSR emits Swap</text>
+   <text x="36" y="182" font-family="IBM Plex Mono" font-size="12.5" fill="#8aa1b8">sqrtPriceX96 carries the real price</text>
+   <text x="36" y="214" font-family="IBM Plex Mono" font-size="12.5" fill="#ecca7a" id="lpPool">pool ...</text>
+   <text x="36" y="236" font-family="IBM Plex Mono" font-size="12.5" fill="#ecca7a" id="lpHeadB">head ...</text>
+   <rect x="455" y="70" width="330" height="190" fill="#06111f" stroke="#6f5a28"/><rect x="455" y="70" width="330" height="34" fill="#3a2f12"/>
+   <text x="471" y="93" font-size="18" font-weight="700" letter-spacing="4" fill="#ecca7a">REACTIVE LASNA 5318007</text>
+   <text x="471" y="136" font-size="34" font-weight="800" fill="#ece4cf" letter-spacing="1">react()</text>
+   <text x="471" y="160" font-family="IBM Plex Mono" font-size="12.5" fill="#c9d2dd">LifeboatReactive, 8 subscriptions</text>
+   <text x="471" y="182" font-family="IBM Plex Mono" font-size="12.5" fill="#8aa1b8">price move or burst: requestCallback</text>
+   <text x="471" y="214" font-family="IBM Plex Mono" font-size="12.5" fill="#ecca7a" id="lpRef">refPrice ...</text>
+   <text x="471" y="236" font-family="IBM Plex Mono" font-size="12.5" fill="#ecca7a" id="lpHeadL">head ...</text>
+   <rect x="890" y="70" width="330" height="190" fill="#06111f" stroke="#1f3d5e"/><rect x="890" y="70" width="330" height="34" fill="#13304f"/>
+   <text x="906" y="93" font-size="18" font-weight="700" letter-spacing="4" fill="#8db8ff">BASE SEPOLIA 84532</text>
+   <text x="906" y="136" font-size="34" font-weight="800" fill="#ece4cf" letter-spacing="1">CALLBACK</text>
+   <text x="906" y="160" font-family="IBM Plex Mono" font-size="12.5" fill="#c9d2dd">proxy calls vault.check(price)</text>
+   <text x="906" y="182" font-family="IBM Plex Mono" font-size="12.5" fill="#8aa1b8">vault reads oracle.price(), withdraws</text>
+   <text x="906" y="214" font-family="IBM Plex Mono" font-size="12.5" fill="#ecca7a" id="lpVault">vault ...</text>
+   <text x="906" y="236" font-family="IBM Plex Mono" font-size="12.5" fill="#ecca7a" id="lpFree">free cash ...</text>
+  </g>
+  <path id="p1" d="M350 130 C 395 130, 410 130, 455 130" fill="none" stroke="#c9a24e" stroke-width="2.5" marker-end="url(#ah)"/>
+  <path id="p2" d="M785 130 C 830 130, 845 130, 890 130" fill="none" stroke="#c9a24e" stroke-width="2.5" marker-end="url(#ah)"/>
+  <path id="p3" d="M1055 260 C 1055 318, 620 318, 620 262" fill="none" stroke="#e5382b" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ahr)"/>
+  <g font-family="IBM Plex Mono" font-size="11" fill="#8aa1b8" text-anchor="middle">
+   <text x="402" y="116">Swap log</text><text x="838" y="116">callback tx</text>
+   <text x="838" y="304">Evacuated log returns to Lasna: stranded balances are retried as cash comes back</text></g>
+  <g class="pkt" id="pk"><circle r="6" fill="#ecca7a"><animateMotion dur="4.8s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;.18;1" calcMode="linear"><mpath href="#p1"/></animateMotion><animate attributeName="opacity" dur="4.8s" repeatCount="indefinite" values="1;1;0;0" keyTimes="0;.17;.18;1"/></circle>
+  <circle r="6" fill="#ecca7a"><animateMotion dur="4.8s" repeatCount="indefinite" keyPoints="0;0;1;1" keyTimes="0;.18;.36;1" calcMode="linear"><mpath href="#p2"/></animateMotion><animate attributeName="opacity" dur="4.8s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;.18;.19;.35;.36;1"/></circle>
+  <circle r="6" fill="#e5382b"><animateMotion dur="4.8s" repeatCount="indefinite" keyPoints="0;0;1;1" keyTimes="0;.5;.8;1" calcMode="linear"><mpath href="#p3"/></animateMotion><animate attributeName="opacity" dur="4.8s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;.5;.51;.79;.8;1"/></circle></g>
+ </svg>
+ <p class="note">Each hop is a real transaction. Recorded run below: origin swap, Lasna reactive transaction and Base callback, with timestamps read from the chains.</p></div>
+</section>
+
+<section id="instruments"><div class="eyebrow">02 Instruments</div>
+ <h2>Contract state, read now</h2>
+ <p class="lede">Every figure below comes from an eth_call to a public RPC when the page loads and again every 8 seconds. Nothing is cached or typed in.</p>
+ <div class="grid3">
+  <div class="plate"><h3>Base market <small id="mkSrc">Oracle, pool, Morpho</small></h3>
+   <div class="cell"><label>Oracle price()</label><output id="mOracle">...</output></div>
+   <div class="cell"><label>Uniswap price</label><output id="mPool">...</output></div>
+   <div class="cell"><label>Pool tick</label><output id="mTick">...</output></div>
+   <div class="cell"><label>Deviation</label><output id="mDev">...</output></div>
+   <div class="cell"><label>Total supplied</label><output id="mSup">...</output></div>
+   <div class="cell"><label>Total borrowed</label><output id="mBor">...</output></div>
+   <div class="cell"><label>Free cash</label><output id="mFree">...</output></div>
+   <div style="padding-top:8px"><div class="cell" style="border:0;padding:0"><label>Utilization</label><output id="mUtil">...</output></div><div class="tank"><i id="tank"></i></div></div>
+  </div>
+  <div class="plate"><h3>Lasna reactive <small>LifeboatReactive</small></h3>
+   <div class="cell"><label>vaultCount()</label><output id="rVc">...</output></div>
+   <div class="cell"><label>refPrice()</label><output id="rRef">...</output></div>
+   <div class="cell"><label>lastCheckedPrice()</label><output id="rLast">...</output></div>
+   <div class="cell"><label>minToleranceBps()</label><output id="rTol">...</output></div>
+   <div class="cell"><label>utilizationBps()</label><output id="rUtil">...</output></div>
+   <div class="cell"><label>Model supply</label><output id="rSup">...</output></div>
+   <div class="cell"><label>Model borrow</label><output id="rBor">...</output></div>
+   <div class="cell"><label>Model vs Morpho</label><output id="rSync">...</output></div>
+  </div>
+  <div class="plate"><h3>Lenders <small>vault.balances(), morpho.position()</small></h3>
+   <div id="vaults"></div>
+  </div>
+ </div>
+</section>
+
+<section id="replay"><div class="eyebrow">03 The replay</div>
+ <h2>Alice and Bob, same market</h2>
+ <p class="lede">Alice lends 20,000 tUSD through Lifeboat. Bob lends 80,000 tUSD straight to Morpho. tUSR breaks on Uniswap while the oracle still says $1.00. Blocks and timestamps below are read from each chain's receipts.</p>
+ <div class="plate"><h3>Timeline <button class="replaybtn" id="replayBtn">Replay</button></h3>
+  <svg class="tl" id="tl" viewBox="0 0 1240 380" role="img" aria-label="Timeline of Alice and Bob"></svg>
+ </div>
+ <div class="lat" id="lat"></div>
+ <div class="plate"><h3>Recorded transactions <small>evidence/replay.md</small></h3>
+  <table><thead><tr><th>#</th><th>Chain</th><th>Step</th><th>Block</th><th>UTC</th><th>Status</th><th>Transaction</th></tr></thead><tbody id="evBody"></tbody></table>
+  <p class="note" id="evNote">Bob then tries to withdraw 1 tUSD and the call reverts: the market has no cash.</p>
+ </div>
+</section>
+
+<section id="log"><div class="eyebrow">04 Logbook</div>
+ <h2>Live event feed</h2>
+ <p class="lede">eth_getLogs over the vault, factory, pool and Morpho market on Base, and the reactive contract on Lasna. The scan advances with each new block and keeps the recorded run in view.</p>
+ <div class="plate"><div class="status" id="feedStatus"></div>
+  <div class="feed"><table><thead><tr><th>Time (UTC)</th><th>Chain</th><th>Source</th><th>Event</th><th>Detail</th><th>Tx</th></tr></thead><tbody id="feedBody"></tbody></table></div>
+ </div>
+</section>
+
+<section><div class="eyebrow">05 Contracts</div>
+ <div class="plate"><table class="addr"><tbody id="addrBody"></tbody></table></div>
+</section>
+<footer><span>Lifeboat. Set once, the exit runs by itself. Reads only, no wallet, no backend.</span>
+<span><a href="https://github.com/Sakibimam/lifeboat-reactive">Source</a> &nbsp; <a href="https://github.com/Sakibimam/lifeboat-reactive/blob/master/evidence/replay.md">Replay evidence</a></span></footer>
+</main>
+<script type="module">
+const D={"factory":"0xcf2E3b4CA36D4c1C331D9bC7e3604F48c2bFDdd7","marketId":"0x62e32fea53c20fa0673ee53f868091e70c391b48466f3e5bddfe60c0d13b59e1","morpho":"0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb","oracle":"0x6d89A9De41EF0a728253e607787b120da212C430","pool":"0x8358b9433a226CA6FE69f2306ecfE7A99B8c2ace","reactive":"0xA40593Bd7163b54d836eb550c5958DB1427C3da6","tUSD":"0xA40593Bd7163b54d836eb550c5958DB1427C3da6","tUSR":"0x05fcA5Ecd67e39562D30CDA16717C9592910a9eb","usrIsToken0":true,"reactiveDeployTx":"0x3e4022b4bcb718e96c4bb32dd1dc95a7aa48f68e2a6e9d707d5d5923802f8249"}, HS={"create":"0x37232d9c938ea5650be94fb16eccf2a8ab0e6a489a0f95223a0c2f148397accf","deposit":"0xc831a923772f7509c7642e271051e323a0ecaf6705ea09bb1c50310f826e2315","bob":"0x91e7b19804e1f59aa58738eac6a3d6c6ee78f11d53bf1ef14866886d5205519b","baseline":"0xfa2ee54ccaeaf86c6d9cc9409407d68626a686a86f3bfd8ebe52acb800b1fb0d","brk":"0xb9952de3749f73681cda1053a5aa58bb97a1092f9cf0da027e4dff3b95e574c3","lasna":"0x960b14819a912f55cdafc19e0126819cf91d30d4ef6721fd7bf8bbc5b05fbd94","evac":"0xe691ceff2bed5b21310ffe51eb7e2c76ad20417d16c25a13a335bdd60a0ab69e","drain":"0x3baa4b142e9bb408dc126ac5522eade2a8ab994d73dbe7e590d7cd5d683372fb"};
+const BASE_RPC='https://sepolia.base.org', LASNA_RPC='https://lasna-rpc.rnk.dev/';
+const $=id=>document.getElementById(id);
+const errs=[];function fail(m){if(errs.indexOf(m)<0)errs.push(m);$('err').textContent=errs.join(' | ');$('err').classList.add('on');}
+let V;
+try{V=await import('https://esm.sh/viem@2.21.54');}catch(e){fail('viem failed to load from esm.sh: '+e.message);throw e;}
+const {createPublicClient,http,parseAbi,decodeEventLog,formatUnits}=V;
+const bc=createPublicClient({transport:http(BASE_RPC,{batch:true})});
+const lc=createPublicClient({transport:http(LASNA_RPC,{batch:true})});
+const ABI=parseAbi([
+'function price() view returns (uint256)',
+'function slot0() view returns (uint160 sqrtPriceX96,int24 tick,uint16 a,uint16 b,uint16 c,uint8 d,bool e)',
+'function market(bytes32) view returns (uint128 tsa,uint128 tss,uint128 tba,uint128 tbs,uint128 lu,uint128 fee)',
+'function position(bytes32,address) view returns (uint256 supplyShares,uint128 borrowShares,uint128 collateral)',
+'function balanceOf(address) view returns (uint256)',
+'function owner() view returns (address)',
+'function toleranceBps() view returns (uint256)',
+'function balances() view returns (uint256 supplied,uint256 freeLiquidity)',
+'function refPrice() view returns (uint256)',
+'function lastCheckedPrice() view returns (uint256)',
+'function vaultCount() view returns (uint256)',
+'function utilizationBps() view returns (uint256)',
+'function totalSupplyAssets() view returns (uint256)',
+'function totalBorrowAssets() view returns (uint256)',
+'function minToleranceBps() view returns (uint256)',
+'function vaults(uint256) view returns (address)',
+'function stranded(address) view returns (uint256)']);
+const EVT=parseAbi([
+'event Swap(address indexed sender,address indexed recipient,int256 amount0,int256 amount1,uint160 sqrtPriceX96,uint128 liquidity,int24 tick)',
+'event VaultCreated(address indexed vault,address indexed owner,bytes32 indexed marketId,uint256 toleranceBps)',
+'event Deposited(uint256 assets,uint256 shares)',
+'event Checked(uint256 oraclePrice,uint256 marketPrice,uint256 deviationBps,uint256 originBlock)',
+'event Evacuated(uint256 assetsOut,uint256 assetsLeft,uint256 oraclePrice,uint256 marketPrice,uint256 deviationBps,uint256 originBlock)',
+'event Withdrawn(uint256 assets)',
+'event Supply(bytes32 indexed id,address indexed caller,address indexed onBehalf,uint256 assets,uint256 shares)',
+'event Withdraw(bytes32 indexed id,address caller,address indexed onBehalf,address indexed receiver,uint256 assets,uint256 shares)',
+'event Borrow(bytes32 indexed id,address caller,address indexed onBehalf,address indexed receiver,uint256 assets,uint256 shares)',
+'event Repay(bytes32 indexed id,address indexed caller,address indexed onBehalf,uint256 assets,uint256 shares)',
+'event AccrueInterest(bytes32 indexed id,uint256 prevBorrowRate,uint256 interest,uint256 feeShares)',
+'event PriceSeen(uint256 price,uint256 originBlock)',
+'event CheckRequested(address indexed vault,uint8 indexed reason,uint256 price,uint256 originBlock)']);
+const rd=(c,address,functionName,args)=>c.readContract({address,abi:ABI,functionName,args}).catch(()=>undefined);
+const num=(x,d)=>x===undefined?NaN:Number(formatUnits(x,d||18));
+const fmt=(v,dp)=>isNaN(v)?'...':v.toLocaleString('en-US',{minimumFractionDigits:dp,maximumFractionDigits:dp});
+const usd=(v,dp)=>'$'+fmt(v,dp===undefined?4:dp);
+const tusd=v=>fmt(v,2)+' tUSD';
+const short=a=>a.slice(0,6)+'...'+a.slice(-4);
+const hhmmss=ts=>new Date(ts*1000).toISOString().slice(11,19);
+const bscTx=h=>'https://sepolia.basescan.org/tx/'+h, rsTx=h=>'https://lasna.reactscan.net/tx/'+h;
+const bscA=a=>'https://sepolia.basescan.org/address/'+a, rsA=a=>'https://lasna.reactscan.net/address/'+a;
+const S={vaults:[],bob:null,aliceVault:null};
+const EVD={};
+const SRC={};SRC[D.pool.toLowerCase()]='Uniswap v3 pool';SRC[D.factory.toLowerCase()]='LifeboatFactory';SRC[D.morpho.toLowerCase()]='Morpho Blue';SRC[D.reactive.toLowerCase()]='LifeboatReactive';
+function setOut(id,txt,cls){const e=$(id);if(!e)return;const html=txt;if(e.dataset.v!==html){const had=e.dataset.v!==undefined;e.innerHTML=html;e.dataset.v=html;if(had){e.classList.remove('flash');void e.offsetWidth;e.classList.add('flash');}}if(cls!==undefined)e.className=cls;}
+
+/* ---------- dial ---------- */
+const CX=300,CY=300,MAX=1.25;
+const ang=v=>-120+240*Math.min(Math.max(v,0),MAX)/MAX;
+const pt=(r,d)=>{const a=d*Math.PI/180;return[CX+r*Math.sin(a),CY-r*Math.cos(a)];};
+const P=(p)=>p[0].toFixed(1)+' '+p[1].toFixed(1);
+function band(r1,r2,d0,d1){const lg=Math.abs(d1-d0)>180?1:0;return 'M'+P(pt(r2,d0))+'A'+r2+' '+r2+' 0 '+lg+' 1 '+P(pt(r2,d1))+'L'+P(pt(r1,d1))+'A'+r1+' '+r1+' 0 '+lg+' 0 '+P(pt(r1,d0))+'Z';}
+(function ticks(){let s='';for(let i=0;i<=25;i++){const v=i*0.05,d=ang(v),major=i%5===0;const a=pt(246,d),b=pt(major?228:238,d);
+s+='<line x1="'+a[0].toFixed(1)+'" y1="'+a[1].toFixed(1)+'" x2="'+b[0].toFixed(1)+'" y2="'+b[1].toFixed(1)+'" stroke="'+(major?'#ece4cf':'#6b839b')+'" stroke-width="'+(major?2.6:1.3)+'"/>';
+if(major){const t=pt(208,d);s+='<text x="'+t[0].toFixed(1)+'" y="'+(t[1]+5).toFixed(1)+'" text-anchor="middle" font-family="IBM Plex Mono" font-size="13" fill="#c9d2dd">'+(v===0?'0':v.toFixed(2))+'</text>';}}
+$('dTicks').innerHTML=s;})();
+const dial={oracle:1,real:0,shown:0,exit:null,mounted:false};
+function paintDial(){
+ const sh=dial.shown,or=dial.oracle;
+ $('needle').setAttribute('transform','rotate('+ang(sh).toFixed(2)+' 300 300)');
+ let sec='';if(or>sh){sec='<path d="'+band(150,190,ang(sh),ang(or))+'" fill="url(#hatch)" stroke="#ff8a7e" stroke-width="1"/>';}
+ let zone='';if(dial.exit){zone='<path d="'+band(194,200,ang(0),ang(dial.exit))+'" fill="#7d1d17"/><path d="'+band(194,200,ang(0),ang(dial.exit))+'" fill="none" stroke="#e5382b" stroke-width=".8"/>';}
+ $('dSector').innerHTML=sec;$('dZone').innerHTML=zone;
+ const oa=ang(or),ra=ang(sh),ot=pt(266,oa),rt=pt(266,ra),tri=[pt(252,oa),pt(224,oa-2.6),pt(224,oa+2.6)];
+ let m='<polygon points="'+tri.map(P).join(' ')+'" fill="#ecca7a" stroke="#2b1f08"/>';
+ m+='<text transform="translate('+ot[0].toFixed(1)+' '+ot[1].toFixed(1)+') rotate('+oa.toFixed(1)+')" text-anchor="middle" dominant-baseline="middle" font-family="IBM Plex Mono" font-weight="500" font-size="10.5" letter-spacing="1.5" fill="#2b1f08">ORACLE '+or.toFixed(4)+'</text>';
+ if(sh>0.02)m+='<text transform="translate('+rt[0].toFixed(1)+' '+rt[1].toFixed(1)+') rotate('+ra.toFixed(1)+')" text-anchor="middle" dominant-baseline="middle" font-family="IBM Plex Mono" font-weight="500" font-size="10.5" letter-spacing="1.5" fill="#2b1f08">UNISWAP '+sh.toFixed(4)+'</text>';
+ $('dMarks').innerHTML=m;
+}
+let raf=0;
+function tweenDial(to,done){cancelAnimationFrame(raf);const from=dial.shown,t0=performance.now(),dur=from===0?1900:900;
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const c1=1.25,c3=c1+1;const ease=t=>1+c3*Math.pow(t-1,3)+c1*Math.pow(t-1,2);
+ const step=now=>{let t=Math.min(1,(now-t0)/dur);if(reduce)t=1;dial.shown=from+(to-from)*ease(t);paintDial();if(t<1)raf=requestAnimationFrame(step);else{dial.shown=to;paintDial();done&&done();}};raf=requestAnimationFrame(step);}
+function setDialText(){const gap=dial.oracle-dial.real;const bps=Math.round(gap/dial.real*1e4);
+ $('dGap').textContent=usd(gap);$('dBps').textContent=fmt(bps,0)+' bps over the pool';$('dMult').textContent='oracle values the collateral at '+(dial.oracle/dial.real).toFixed(2)+'x the market';}
+
+/* ---------- state ---------- */
+async function readState(){
+ const mk=D.marketId;
+ const [oracle,slot,mkt,headB,ref,last,vc,util,minTol,tsa,tba,headL]=await Promise.all([
+  rd(bc,D.oracle,'price'),rd(bc,D.pool,'slot0'),rd(bc,D.morpho,'market',[mk]),bc.getBlockNumber().catch(()=>undefined),
+  rd(lc,D.reactive,'refPrice'),rd(lc,D.reactive,'lastCheckedPrice'),rd(lc,D.reactive,'vaultCount'),rd(lc,D.reactive,'utilizationBps'),
+  rd(lc,D.reactive,'minToleranceBps'),rd(lc,D.reactive,'totalSupplyAssets'),rd(lc,D.reactive,'totalBorrowAssets'),lc.getBlockNumber().catch(()=>undefined)]);
+ if(oracle===undefined||slot===undefined||mkt===undefined)fail('Base Sepolia RPC read failed');
+ if(ref===undefined||vc===undefined)fail('Lasna RPC read failed');
+ S.headB=headB;S.headL=headL;
+ $('hBase').textContent=headB?'#'+Number(headB).toLocaleString('en-US'):'offline';$('dBase').className='dot'+(headB?'':' bad');
+ $('hLasna').textContent=headL?'#'+Number(headL).toLocaleString('en-US'):'offline';$('dLasna').className='dot'+(headL?'':' bad');
+ const orV=num(oracle,36);let realV=NaN,tick='';
+ if(slot){const sq=Number(slot[0])/2**96,p=sq*sq;realV=D.usrIsToken0?p:1/p;tick=slot[1];}
+ const sup=mkt?num(mkt[0]):NaN,bor=mkt?num(mkt[2]):NaN,free=sup-bor,utilP=sup>0?bor/sup:0;
+ /* vaults */
+ const n=Math.min(Number(vc||0n),8);const vs=[];
+ const addrs=await Promise.all(Array.from({length:n},(_,i)=>rd(lc,D.reactive,'vaults',[BigInt(i)])));
+ await Promise.all(addrs.map(async(a,i)=>{if(!a)return;const [own,tol,bal,str]=await Promise.all([rd(bc,a,'owner'),rd(bc,a,'toleranceBps'),rd(bc,a,'balances'),rd(lc,D.reactive,'stranded',[a])]);
+  const w=own?await rd(bc,D.tUSD,'balanceOf',[own]):undefined;vs[i]={addr:a,owner:own,tol:tol===undefined?NaN:Number(tol),supplied:bal?num(bal[0]):NaN,free:bal?num(bal[1]):NaN,stranded:num(str),wallet:num(w)};}));
+ S.vaults=vs.filter(Boolean);
+ if(S.bob&&mkt){const pos=await rd(bc,D.morpho,'position',[mk,S.bob]);if(pos!==undefined){const assets=pos[0]*(mkt[0]+1n)/(mkt[1]+1000000n);S.bobAssets=num(assets);}}
+ Object.assign(S,{orV,realV,tick,sup,bor,free,utilP,ref:num(ref,36),last:num(last,36),vc:vc===undefined?NaN:Number(vc),util:util===undefined?NaN:Number(util),minTol:minTol===undefined?NaN:Number(minTol),mSup:num(tsa),mBor:num(tba)});
+ renderState();
+ $('tRead').textContent=new Date().toISOString().slice(11,19)+' UTC';
+}
+function renderState(){
+ const s=S;
+ if(!isNaN(s.realV)){
+  $('hRe').textContent=usd(s.realV,2);$('hOr').textContent=usd(s.orV,2);
+  dial.oracle=s.orV;
+  const tol=!isNaN(s.minTol)&&s.minTol<1e9?s.minTol:(s.vaults[0]?s.vaults[0].tol:NaN);
+  dial.exit=isNaN(tol)?null:s.orV/(1+tol/1e4);
+  if(!dial.mounted){dial.mounted=true;dial.real=s.realV;paintDial();tweenDial(s.realV,setDialText);}
+  else if(Math.abs(dial.real-s.realV)>1e-9){dial.real=s.realV;tweenDial(s.realV,setDialText);}else{paintDial();}
+  const dev=(s.orV-s.realV)/s.realV*1e4;s.dev=dev;
+  const thr=tol;
+  const lo=$('lOr');lo.className='lamp'+(dev>=thr?' red':'');$('lOrT').textContent=dev>=thr?'oracle is '+(s.orV/s.realV).toFixed(2)+'x the pool':'in line, '+fmt(dev,0)+' bps';
+  setOut('mOracle',usd(s.orV,4));setOut('mPool',usd(s.realV,4),'brass');setOut('mTick',String(s.tick));
+  setOut('mDev',fmt(dev,0)+' bps<small>exit line '+(dial.exit?usd(dial.exit,4):'n/a')+'</small>',dev>=thr?'red':'');
+  $('legend').innerHTML='<span><i style="background:#ecca7a"></i>oracle claim '+usd(s.orV,4)+'</span><span><i style="background:repeating-linear-gradient(135deg,#e5382b 0 3px,#a02a20 3px 6px)"></i>the gap</span><span><i style="background:#7d1d17;border:1px solid #e5382b"></i>vault exit zone below '+(dial.exit?usd(dial.exit,4):'n/a')+'</span>';
+ }
+ if(!isNaN(s.sup)){
+  setOut('mSup',tusd(s.sup));setOut('mBor',tusd(s.bor));setOut('mFree',tusd(s.free),s.free<1?'red':'brass');
+  setOut('mUtil',fmt(s.utilP*100,2)+'%');$('tank').style.width=Math.min(100,s.utilP*100)+'%';
+  const lc2=$('lCash');lc2.className='lamp'+(s.free<1?' red':'');$('lCashT').textContent=s.free<1?'no cash left to withdraw':tusd(s.free)+' free';
+ }
+ setOut('rVc',isNaN(s.vc)?'...':String(s.vc));setOut('rRef',usd(s.ref,4),'brass');setOut('rLast',usd(s.last,4));
+ setOut('rTol',isNaN(s.minTol)?'...':(s.minTol>1e9?'unset':fmt(s.minTol,0)+' bps<small>'+fmt(s.minTol/100,1)+'% over the pool</small>'));
+ setOut('rUtil',isNaN(s.util)?'...':fmt(s.util,0)+' bps<small>'+fmt(s.util/100,2)+'%</small>');
+ setOut('rSup',tusd(s.mSup));setOut('rBor',tusd(s.mBor));
+ if(!isNaN(s.mSup)&&!isNaN(s.sup)){const d=Math.abs(s.mSup-s.sup)+Math.abs(s.mBor-s.bor);const sync=d<1;setOut('rSync',sync?'match<small>Lasna model equals Morpho within '+fmt(d,6)+' tUSD</small>':'drift<small>'+fmt(d,2)+' tUSD apart</small>',sync?'brass':'red');}
+ /* pool vs reactive */
+ $('lpPool').textContent='pool price '+usd(s.realV,4);$('lpHeadB').textContent='head block '+(S.headB?Number(S.headB).toLocaleString('en-US'):'...');
+ $('lpRef').textContent='refPrice '+usd(s.ref,4);$('lpHeadL').textContent='head block '+(S.headL?Number(S.headL).toLocaleString('en-US'):'...');
+ $('lpFree').textContent='free cash '+tusd(s.free);
+ const v0=s.vaults[0];$('lpVault').textContent=v0?'vault '+short(v0.addr)+' holds '+tusd(v0.supplied):'vault ...';
+ /* vaults panel */
+ let h='';let tot=0;
+ s.vaults.forEach((v,i)=>{tot+=isNaN(v.supplied)?0:v.supplied;const alice=S.aliceVault&&v.addr.toLowerCase()===S.aliceVault.toLowerCase();
+  h+='<div class="vrow"><h4>'+(alice?'Alice, via Lifeboat':'Vault '+(i+1))+'<span><a href="'+bscA(v.addr)+'">'+short(v.addr)+'</a></span></h4>'
+   +'<div class="cell"><label>Supplied</label><output>'+tusd(v.supplied)+'</output></div>'
+   +'<div class="cell"><label>Tolerance</label><output>'+fmt(v.tol,0)+' bps</output></div>'
+   +'<div class="cell"><label>Stranded</label><output>'+tusd(v.stranded)+'</output></div>'
+   +'<div class="cell"><label>Owner wallet</label><output class="brass">'+tusd(v.wallet)+'</output></div></div>';});
+ if(S.bob&&S.bobAssets!==undefined){const w=Math.min(S.bobAssets,Math.max(0,s.free));
+  h+='<div class="vrow bob"><h4>Bob, straight to Morpho<span><a href="'+bscA(S.bob)+'">'+short(S.bob)+'</a></span></h4>'
+   +'<div class="cell"><label>Supplied</label><output>'+tusd(S.bobAssets)+'</output></div>'
+   +'<div class="cell"><label>Withdrawable now</label><output class="'+(w<1?'red':'brass')+'">'+tusd(w)+'</output></div></div>';}
+ $('vaults').innerHTML=h||'<p class="note">reading vaults...</p>';
+ const lv=$('lVault');if(s.vaults.length){lv.className='lamp brass'+(tot>=1?' armed':'');$('lVaultT').textContent=tot>=1?'armed, '+tusd(tot)+' watched':'clear, '+s.vaults.length+' vault'+(s.vaults.length>1?'s':'')+' out of the market';}
+}
+
+/* ---------- evidence ---------- */
+const STEPS=[['create','base','Alice opens her Lifeboat vault',''],['deposit','base','Alice deposits 20,000 tUSD',''],['bob','base','Bob supplies 80,000 tUSD directly to Morpho',''],
+['baseline','base','Baseline swap sets the reference price',''],['brk','base','Origin event: 150,000 tUSR sold on Uniswap','key'],['lasna','lasna','Reactive transaction: Lasna sees the Swap, requests the callback','key'],
+['evac','base','Callback: vault check() evacuates Alice','key'],['drain','base','Drainer borrows the remaining 80,000 tUSD against worthless tUSR','drainrow']];
+async function loadEvidence(){
+ await Promise.all(STEPS.map(async(st)=>{const c=st[1]==='base'?bc:lc;const h=HS[st[0]];
+  try{const rec=await c.getTransactionReceipt({hash:h});const blk=await c.getBlock({blockNumber:rec.blockNumber});
+   const logs=rec.logs.map(l=>{try{return decodeEventLog({abi:EVT,data:l.data,topics:l.topics});}catch(e){return null;}}).filter(Boolean);
+   EVD[st[0]]={block:Number(rec.blockNumber),ts:Number(blk.timestamp),ok:rec.status==='success',logs};}catch(e){fail('receipt '+st[0]+' unavailable: '+(e.shortMessage||e.message).slice(0,80));}}));
+ const g=(k,n)=>{const e=EVD[k];return e?e.logs.find(l=>l.eventName===n):null;};
+ const bs=g('bob','Supply');if(bs)S.bob=bs.args.onBehalf;
+ const vc=g('create','VaultCreated');if(vc)S.aliceVault=vc.args.vault;
+ let h='';STEPS.forEach((st,i)=>{const e=EVD[st[0]];const hash=HS[st[0]];const url=st[1]==='base'?bscTx(hash):rsTx(hash);
+  h+='<tr class="'+st[3]+'"><td>'+(i+1)+'</td><td><span class="tag '+st[1]+'">'+(st[1]==='base'?'Base':'Lasna')+'</span></td><td>'+st[2]+'</td><td>'+(e?e.block.toLocaleString('en-US'):'...')+'</td><td>'+(e?hhmmss(e.ts):'...')+'</td><td class="'+(e&&e.ok?'ok':'bad')+'">'+(e?(e.ok?'success':'failed'):'...')+'</td><td><a href="'+url+'">'+hash.slice(0,10)+'...'+hash.slice(-6)+'</a></td></tr>';});
+ h+='<tr class="drainrow"><td>9</td><td><span class="tag base">Base</span></td><td>Bob tries to withdraw 1 tUSD and the call reverts: the market has no cash</td><td>n/a</td><td>n/a</td><td class="bad">reverts</td><td>n/a</td></tr>';
+ $('evBody').innerHTML=h;
+ const B=EVD.brk,L=EVD.lasna,C=EVD.evac,ev=g('evac','Evacuated');
+ if(B&&C&&L){const db=C.block-B.block,ds=C.ts-B.ts,dl=L.ts-B.ts;
+  $('lat').innerHTML='<div><b>'+db+'</b><span>blocks, origin swap #'+B.block.toLocaleString('en-US')+' to callback #'+C.block.toLocaleString('en-US')+'</span></div>'
+  +'<div><b>'+ds+' s</b><span>by block timestamps, '+hhmmss(B.ts)+' to '+hhmmss(C.ts)+' UTC</span></div>'
+  +'<div><b>'+(dl===0?'same second':dl+' s')+'</b><span>Lasna reactive block #'+L.block.toLocaleString('en-US')+' against the origin block</span></div>'
+  +'<div><b>'+(ev?fmt(Number(ev.args.deviationBps),0):'...')+'</b><span>bps deviation in the Evacuated event: oracle '+(ev?usd(num(ev.args.oraclePrice,36),2):'')+', pool '+(ev?usd(num(ev.args.marketPrice,36),4):'')+'</span></div>';}
+ EVD.out=ev?num(ev.args.assetsOut):NaN;
+ drawTimeline();
+}
+function drawTimeline(){
+ const e=EVD,X={dep:260,bob:380,base:500,brk:640,lasna:715,evac:800,drain:985,rev:1100};
+ const A=105,Lz=190,Bz=275;
+ const blk=k=>e[k]?'#'+e[k].block.toLocaleString('en-US'):'';
+ const F='font-family="IBM Plex Mono"',DF='font-family="Big Shoulders Display"';
+ let s='';
+ const lane=(y,name,sub,col)=>'<text x="40" y="'+(y-30)+'" '+DF+' font-weight="800" font-size="20" letter-spacing="4" fill="'+col+'">'+name+'</text><text x="40" y="'+(y-14)+'" '+F+' font-size="11" fill="#8aa1b8">'+sub+'</text>';
+ s+=lane(A,'ALICE','lends through Lifeboat','#ecca7a')+lane(Lz,'LASNA','LifeboatReactive','#8db8ff')+lane(Bz,'BOB','lends straight to Morpho','#ece4cf');
+ s+='<line x1="40" x2="1200" y1="'+A+'" y2="'+A+'" stroke="#c9a24e" stroke-width="3"/><line x1="40" x2="1200" y1="'+Lz+'" y2="'+Lz+'" stroke="#2c4f86" stroke-width="2" stroke-dasharray="2 6"/>';
+ s+='<line x1="40" x2="'+X.drain+'" y1="'+Bz+'" y2="'+Bz+'" stroke="#ece4cf" stroke-width="3"/><line x1="'+X.drain+'" x2="1200" y1="'+Bz+'" y2="'+Bz+'" stroke="#e5382b" stroke-width="5" stroke-dasharray="10 6"/>';
+ const dot=(x,y,col,label,sub,d,above)=>'<g class="it" style="--d:'+d+'s"><circle cx="'+x+'" cy="'+y+'" r="9" fill="#08172a" stroke="'+col+'" stroke-width="3"/><text x="'+x+'" y="'+(y+(above?-24:34))+'" text-anchor="middle" '+F+' font-size="12" fill="#ece4cf">'+label+'</text><text x="'+x+'" y="'+(y+(above?-11:48))+'" text-anchor="middle" '+F+' font-size="10.5" fill="#8aa1b8">'+sub+'</text></g>';
+ const T=x=>((x-40)/1160*3.4).toFixed(2);
+ s+=dot(X.dep,A,'#ecca7a','deposit 20,000','block '+blk('deposit').slice(1),T(X.dep),true);
+ s+=dot(X.bob,Bz,'#ece4cf','supply 80,000','block '+blk('bob').slice(1),T(X.bob),true);
+ s+='<g class="it" style="--d:'+T(X.base)+'s"><line x1="'+X.base+'" x2="'+X.base+'" y1="52" y2="318" stroke="#8aa1b8" stroke-width="1" stroke-dasharray="3 5"/><text x="'+X.base+'" y="356" text-anchor="middle" '+F+' font-size="10.5" fill="#8aa1b8">baseline swap sets the price</text></g>';
+ s+='<g class="it" style="--d:'+T(X.brk)+'s"><line x1="'+X.brk+'" x2="'+X.brk+'" y1="52" y2="318" stroke="#e5382b" stroke-width="3"/><text x="'+X.brk+'" y="40" text-anchor="middle" '+DF+' font-weight="800" font-size="17" letter-spacing="3" fill="#ff6a5c">tUSR BREAKS ON UNISWAP</text><text x="'+X.brk+'" y="338" text-anchor="middle" '+F+' font-size="10.5" fill="#8aa1b8">origin block '+blk('brk').slice(1)+'</text></g>';
+ s+=dot(X.lasna,Lz,'#8db8ff','react()','Lasna '+blk('lasna'),T(X.lasna),false);
+ s+='<g class="it" style="--d:'+T(X.evac)+'s"><circle cx="'+X.evac+'" cy="'+A+'" r="13" fill="#ecca7a" stroke="#fff2c4" stroke-width="2"/><text x="'+X.evac+'" y="'+(A-26)+'" text-anchor="middle" '+DF+' font-weight="800" font-size="19" letter-spacing="2" fill="#ecca7a">'+(isNaN(EVD.out)?'EVACUATED':fmt(EVD.out,0)+' tUSD OUT')+'</text><text x="'+X.evac+'" y="'+(A+36)+'" text-anchor="middle" '+F+' font-size="10.5" fill="#8aa1b8">callback block '+blk('evac').slice(1)+'</text><text x="'+X.evac+'" y="'+(A+50)+'" text-anchor="middle" '+F+' font-size="10.5" fill="#c9d2dd">paid to Alice, nothing left behind</text></g>';
+  s+='<g class="it" style="--d:'+T(X.drain)+'s"><line x1="'+X.drain+'" x2="'+X.drain+'" y1="52" y2="318" stroke="#e5382b" stroke-width="3" stroke-dasharray="8 5"/><text x="'+X.drain+'" y="40" text-anchor="middle" '+DF+' font-weight="800" font-size="17" letter-spacing="3" fill="#ff6a5c">DRAINER BORROWS 80,000</text><text x="'+X.drain+'" y="338" text-anchor="middle" '+F+' font-size="10.5" fill="#8aa1b8">block '+blk('drain').slice(1)+'</text></g>';
+ s+='<g class="it" style="--d:'+T(X.rev)+'s"><g stroke="#ff6a5c" stroke-width="4"><line x1="'+(X.rev-9)+'" y1="'+(Bz-9)+'" x2="'+(X.rev+9)+'" y2="'+(Bz+9)+'"/><line x1="'+(X.rev+9)+'" y1="'+(Bz-9)+'" x2="'+(X.rev-9)+'" y2="'+(Bz+9)+'"/></g><text x="'+X.rev+'" y="'+(Bz+34)+'" text-anchor="middle" '+DF+' font-weight="800" font-size="19" letter-spacing="2" fill="#ff6a5c">WITHDRAW REVERTS</text><text x="'+X.rev+'" y="'+(Bz+50)+'" text-anchor="middle" '+F+' font-size="10.5" fill="#8aa1b8">'+(S.bobAssets!==undefined?fmt(S.bobAssets,0)+' tUSD locked, no cash':'market has no cash')+'</text></g>';
+ s+='<line class="ph" x1="40" x2="40" y1="56" y2="316" stroke="#ecca7a" stroke-width="2" opacity="0"/>';
+ s+='<defs><marker id="ah2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ecca7a"/></marker></defs>';
+ $('tl').innerHTML=s.replace('marker-end="url(#ah)"','marker-end="url(#ah2)"');
+ playTl();
+}
+function playTl(){const t=$('tl');t.classList.remove('play');void t.getBoundingClientRect();t.classList.add('play');}
+$('replayBtn').onclick=playTl;
+new IntersectionObserver((en)=>{if(en[0].isIntersecting&&!S.tlSeen){S.tlSeen=true;playTl();}},{threshold:.4}).observe($('tl'));
+
+/* ---------- feed ---------- */
+const FEED=new Map();const TS={};const SCAN={b:{from:0,to:0,n:0},l:{from:0,to:0,n:0}};
+function detail(n,a){const p36=x=>usd(Number(x)/1e36,4);
+ switch(n){
+ case 'Swap':{const sq=Number(a.sqrtPriceX96)/2**96,p=sq*sq,v=D.usrIsToken0?p:1/p;return 'tUSR trades at '+usd(v,4)+' after the swap, tick '+a.tick;}
+ case 'Supply':return tusd(num(a.assets))+' supplied for '+short(a.onBehalf);
+ case 'Withdraw':return tusd(num(a.assets))+' withdrawn to '+short(a.receiver);
+ case 'Borrow':return tusd(num(a.assets))+' borrowed by '+short(a.onBehalf);
+ case 'Repay':return tusd(num(a.assets))+' repaid';
+ case 'AccrueInterest':return 'interest '+fmt(num(a.interest),6)+' tUSD';
+ case 'VaultCreated':return 'vault '+short(a.vault)+' for '+short(a.owner)+', tolerance '+a.toleranceBps+' bps';
+ case 'Deposited':return tusd(num(a.assets))+' deposited';
+ case 'Checked':return 'oracle '+p36(a.oraclePrice)+' vs market '+p36(a.marketPrice)+', '+fmt(Number(a.deviationBps),0)+' bps';
+ case 'Evacuated':return tusd(num(a.assetsOut))+' out, '+tusd(num(a.assetsLeft))+' left. oracle '+p36(a.oraclePrice)+', pool '+p36(a.marketPrice)+', '+fmt(Number(a.deviationBps),0)+' bps';
+ case 'Withdrawn':return tusd(num(a.assets))+' withdrawn by owner';
+ case 'PriceSeen':return 'price '+p36(a.price)+' from origin block '+a.originBlock;
+ case 'CheckRequested':return 'check '+short(a.vault)+', reason '+(['','price move','utilization burst','cash back'][a.reason]||a.reason)+', price '+p36(a.price);}
+ return '';}
+function ingest(chain,logs){let added=0;logs.forEach(l=>{let d;try{d=decodeEventLog({abi:EVT,data:l.data,topics:l.topics});}catch(e){return;}
+ const key=chain+l.transactionHash+l.logIndex;if(FEED.has(key))return;
+ FEED.set(key,{chain,block:parseInt(l.blockNumber,16),idx:parseInt(l.logIndex,16),hash:l.transactionHash,addr:l.address.toLowerCase(),name:d.eventName,args:d.args,isNew:S.feedLive});added++;});return added;}
+async function getLogs(c,filter){try{return await c.request({method:'eth_getLogs',params:[filter]});}catch(e){fail((e.shortMessage||e.message).slice(0,90));return[];}}
+const hx=n=>'0x'+n.toString(16);
+async function scanBase(from,to){const CH=190;const addrs=[D.pool,D.factory].concat(S.vaults.map(v=>v.addr));addrs.forEach(a=>SRC[a.toLowerCase()]=SRC[a.toLowerCase()]||'LifeboatVault');
+ for(let f=from;f<=to;f+=CH+1){const t=Math.min(to,f+CH);
+  const [a,m]=await Promise.all([getLogs(bc,{address:addrs,fromBlock:hx(f),toBlock:hx(t)}),getLogs(bc,{address:D.morpho,topics:[null,D.marketId],fromBlock:hx(f),toBlock:hx(t)})]);
+  SCAN.b.n+=ingest('base',a.concat(m));}
+ SCAN.b.from=SCAN.b.from?Math.min(SCAN.b.from,from):from;SCAN.b.to=Math.max(SCAN.b.to,to);}
+async function scanLasna(from,to){const CH=4800;
+ for(let f=from;f<=to;f+=CH+1){const t=Math.min(to,f+CH);SCAN.l.n+=ingest('lasna',await getLogs(lc,{address:D.reactive,fromBlock:hx(f),toBlock:hx(t)}));}
+ SCAN.l.from=SCAN.l.from?Math.min(SCAN.l.from,from):from;SCAN.l.to=Math.max(SCAN.l.to,to);}
+async function fillTs(){const need=[];FEED.forEach(v=>{const k=v.chain+v.block;if(TS[k]===undefined){TS[k]=null;need.push(v);}});
+ await Promise.all(need.map(async v=>{try{const b=await (v.chain==='base'?bc:lc).getBlock({blockNumber:BigInt(v.block)});TS[v.chain+v.block]=Number(b.timestamp);}catch(e){TS[v.chain+v.block]=0;}}));}
+function renderFeed(){const rows=[...FEED.values()].sort((x,y)=>((TS[y.chain+y.block]||0)-(TS[x.chain+x.block]||0))||(y.block-x.block)||(y.idx-x.idx));
+ let h='';rows.slice(0,80).forEach(v=>{const ts=TS[v.chain+v.block];const url=v.chain==='base'?bscTx(v.hash):rsTx(v.hash);
+  h+='<tr'+(v.isNew?' class="new"':'')+'><td>'+(ts?hhmmss(ts):'...')+'<br><span style="font-size:10.5px">#'+v.block.toLocaleString('en-US')+'</span></td><td><span class="tag '+v.chain+'">'+(v.chain==='base'?'Base':'Lasna')+'</span></td><td>'+(SRC[v.addr]||'contract')+'</td><td><span class="evn '+v.name+'">'+v.name+'</span></td><td>'+detail(v.name,v.args)+'</td><td><a href="'+url+'">'+v.hash.slice(0,8)+'...</a></td></tr>';});
+ $('feedBody').innerHTML=h||'<tr><td colspan="6">no events in the scanned range</td></tr>';
+ $('feedStatus').innerHTML='<span>Base scanned #'+SCAN.b.to.toLocaleString('en-US')+' ('+rows.filter(r=>r.chain==='base').length+' events)</span><span>Lasna scanned #'+SCAN.l.to.toLocaleString('en-US')+' ('+rows.filter(r=>r.chain==='lasna').length+' events)</span><span>newest first, refreshed every 8 s</span>';}
+async function initFeed(){
+ const hb=Number(S.headB),hl=Number(S.headL);if(!hb||!hl)return;
+ const bb=Object.values(EVD).filter(x=>x&&x.block&&x.block<hb&&x.block>hb-200000).map(x=>x.block);
+ const lb=EVD.lasna?EVD.lasna.block:null;
+ const bAnchors=['create','deposit','bob','baseline','brk','evac','drain'].map(k=>EVD[k]&&EVD[k].block).filter(Boolean);
+ const lo=Math.min.apply(null,bAnchors),hi=Math.max.apply(null,bAnchors);
+ const jobs=[];
+ if(bAnchors.length&&hi-lo<3000)jobs.push(scanBase(lo-2,hi+2));
+ jobs.push(scanBase(hb-399,hb));
+ jobs.push(scanLasna(lb&&hl-lb<14000?lb-30:hl-4799,hl));
+ await Promise.all(jobs);
+ S.baseTo=hb;S.lasnaTo=hl;S.feedLive=true;
+ await fillTs();renderFeed();}
+async function tickFeed(){const hb=Number(S.headB),hl=Number(S.headL);if(!hb||!S.baseTo)return;
+ const jobs=[];if(hb>S.baseTo){jobs.push(scanBase(Math.max(S.baseTo+1,hb-1500),hb));S.baseTo=hb;}
+ if(hl>S.lasnaTo){jobs.push(scanLasna(S.lasnaTo+1,hl));S.lasnaTo=hl;}
+ await Promise.all(jobs);await fillTs();renderFeed();}
+
+/* ---------- contracts table ---------- */
+(function(){const rows=[['Factory','base',D.factory],['Oracle (hardcoded $1)','base',D.oracle],['Uniswap v3 pool','base',D.pool],['tUSD loan token','base',D.tUSD],['tUSR collateral','base',D.tUSR],['Morpho Blue','base',D.morpho],['LifeboatReactive','lasna',D.reactive]];
+ $('addrBody').innerHTML=rows.map(r=>'<tr><td>'+r[0]+'</td><td><span class="tag '+r[1]+'">'+(r[1]==='base'?'Base Sepolia':'Lasna')+'</span></td><td><a href="'+(r[1]==='base'?bscA(r[2]):rsA(r[2]))+'">'+r[2]+'</a></td></tr>').join('')+'<tr><td>Morpho market id</td><td></td><td>'+D.marketId+'</td></tr>';})();
+
+/* ---------- boot ---------- */
+let busy=false;
+async function cycle(){if(busy)return;busy=true;try{await readState();await tickFeed();}catch(e){fail((e.shortMessage||e.message).slice(0,100));}busy=false;}
+await readState();
+await loadEvidence();
+await readState();
+await initFeed();
+setInterval(cycle,8000);
+</script>
+</body></html>
